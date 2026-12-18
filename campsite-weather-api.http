@@ -1,0 +1,6 @@
+@campsite_weather_api_HostAddress = http://localhost:5166
+
+GET {{campsite_weather_api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
