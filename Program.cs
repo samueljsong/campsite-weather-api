@@ -6,6 +6,12 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddHttpClient<HttpHelper>();
+
+// This is where we register a Hosted Service
+// when the application host starts, it will call the StartAsync() for each Hosted Service.
+builder.Services.AddHostedService<HistoricalWeatherWorker>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
