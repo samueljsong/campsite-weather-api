@@ -17,7 +17,24 @@ public class HistoricalWeatherWorker : BackgroundService
         {
             _logger.LogInformation($"[{_serviceName}] Starting Service");
 
-            HistoricalWeatherResponse historicalWeatherResponse = await _httpHelper.GetHistoricalWeatherAsync();
+            DateOnly startDate = DateOnly.FromDateTime(DateTime.Today);
+            DateOnly endDate   = DateOnly.FromDateTime(DateTime.Today);
+
+            decimal latitude  = 49.3197m;
+            decimal longitude = 122.4595m;
+
+            HistoricalWeatherResponse? historicalWeatherResponse = await _httpHelper.GetHistoricalWeatherAsync(startDate, endDate, longitude, latitude);
+
+            if (historicalWeatherResponse == null)
+            {
+                _logger.LogInformation($"[{_serviceName}] There was no historical weather record from startdate: {startDate} - enddate: {endDate}");
+            }
+            else
+            {
+                int count = historicalWeatherResponse.HourlyWeatherInformation.ApparentTemperature.Count();
+                _logger.LogInformation($"[{_serviceName}] {count} Records found for historical weather from {startDate} - {endDate}");
+            }
+
 
             Console.WriteLine("Hello");
         

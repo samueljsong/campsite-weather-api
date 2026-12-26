@@ -7,6 +7,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.Services.AddHttpClient<HttpHelper>();
+builder.Services.AddSingleton<ConfigManager>();
 
 // This is where we register a Hosted Service
 // when the application host starts, it will call the StartAsync() for each Hosted Service.
