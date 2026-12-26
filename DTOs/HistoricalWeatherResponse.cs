@@ -17,7 +17,7 @@ public class HistoricalWeatherResponse
     // public HourlyUnits? HourlyUnitsList {get; set;}
 
     [JsonPropertyName("hourly")]
-    public HourlyWeather? HourlyWeatherInformation {get; set;}
+    public required HourlyWeather HourlyWeatherInformation {get; set;}
 }
 
 // public class HourlyUnits
@@ -74,50 +74,50 @@ public class HistoricalWeatherResponse
 public class HourlyWeather
 {
     [JsonPropertyName("time")]
-    public List<DateTime>? Time {get; set;}
+    public required List<DateTime> Time                 { get; set; }
     
     [JsonPropertyName("temperature_2m")]
-    public List<decimal>? Temperature2m {get; set;}
+    public required List<decimal> Temperature2m         { get; set; }
     
     [JsonPropertyName("relative_humidity_2m")]
-    public List<int>? RelativeHumidity2m {get; set;}
+    public required List<int>     RelativeHumidity2m    { get; set; }
     
     [JsonPropertyName("dew_point_2m")]
-    public List<decimal>? DewPoint2m {get; set;}
+    public required List<decimal> DewPoint2m            { get; set; }
     
     [JsonPropertyName("apparent_temperature")]
-    public List<decimal>? ApparentTemperature {get; set;}
+    public required List<decimal> ApparentTemperature   { get; set; }
     
     [JsonPropertyName("precipitation")]
-    public List<decimal>? Precipitation {get; set;}
+    public required List<decimal> Precipitation         { get; set; }
     
     [JsonPropertyName("rain")]
-    public List<decimal>? Rain {get; set;}
+    public required List<decimal> Rain                  { get; set; }
     
     [JsonPropertyName("snowfall")]
-    public List<decimal>? Snowfall {get; set;}
+    public required List<decimal> Snowfall              { get; set; }
     
     [JsonPropertyName("snow_depth")]
-    public List<decimal>? SnowDepth {get; set;}
+    public required List<decimal> SnowDepth             { get; set; }
     
     [JsonPropertyName("weather_code")]
-    public List<int>? WeatherCode {get; set;}
+    public required List<int>     WeatherCode           { get; set; }
     
     [JsonPropertyName("cloud_cover")]
-    public List<int>? CloudCover {get; set;}
+    public required List<int>     CloudCover            { get; set; }
     
     [JsonPropertyName("soil_temperature_0_to_7cm")]
-    public List<decimal>? SoilTemperature0To7cm {get; set;}
+    public required List<decimal> SoilTemperature0To7cm { get; set; }
     
     [JsonPropertyName("soil_moisture_0_to_7cm")]
-    public List<decimal>? SoilMoisture0To7cm {get; set;}
+    public required List<decimal> SoilMoisture0To7cm    { get; set; }
     
     [JsonPropertyName("wind_speed_10m")]
-    public List<decimal>? WindSpeed10m {get; set;}
+    public required List<decimal> WindSpeed10m          { get; set; }
     
     [JsonPropertyName("wind_direction_10m")]
-    public List<int>? WindDirection10m {get; set;}
+    public required List<int>     WindDirection10m      { get; set; }
     
     [JsonPropertyName("wind_gusts_10m")]
-    public List <double>? WindGusts10m {get; set;}
+    public required List <double> WindGusts10m          { get; set; }
 }

@@ -23,7 +23,13 @@ public class HistoricalWeatherWorker : BackgroundService
             decimal latitude  = 49.3197m;
             decimal longitude = 122.4595m;
 
-            HistoricalWeatherResponse? historicalWeatherResponse = await _httpHelper.GetHistoricalWeatherAsync(startDate, endDate, longitude, latitude);
+            HistoricalWeatherResponse? historicalWeatherResponse = await _httpHelper.GetHistoricalWeatherAsync
+            (
+                startDate, 
+                endDate, 
+                longitude, 
+                latitude
+            );
 
             if (historicalWeatherResponse == null)
             {
@@ -33,19 +39,50 @@ public class HistoricalWeatherWorker : BackgroundService
             {
                 int count = historicalWeatherResponse.HourlyWeatherInformation.ApparentTemperature.Count();
                 _logger.LogInformation($"[{_serviceName}] {count} Records found for historical weather from {startDate} - {endDate}");
+                
+                var historicalWeatherLists = new List<HistoricalWeather>();
+                ParseHistoricalWeatherJsonResponse(historicalWeatherLists, historicalWeatherResponse, count);
+                _logger.LogInformation($"[{_serviceName}] Completed parsing json response.");
             }
-
-
-            Console.WriteLine("Hello");
         
             await Task.Delay(
-                TimeSpan.FromSeconds(10000),
+                TimeSpan.FromHours(24),
                 cancellationToken // Allows the current delay to be cancelled.
             );
         }
     }
 
-    private void ParseHistoricalWeatherJsonResponse()
+    private void ParseHistoricalWeatherJsonResponse(List<HistoricalWeather> historicalWeatherLists, HistoricalWeatherResponse historicalWeatherResponse, int count)
+    {
+        var hourlyWeatherInformation = historicalWeatherResponse.HourlyWeatherInformation;
+
+        for (int i = 0; i < count; i++)
+        {
+            var historicalWeatherRecord = new HistoricalWeather
+            {
+                Time                  = hourlyWeatherInformation.Time[i],
+                Temperature2m         = hourlyWeatherInformation.Temperature2m[i],
+                RelativeHumidity2m    = hourlyWeatherInformation.RelativeHumidity2m[i],
+                DewPoint2m            = hourlyWeatherInformation.DewPoint2m[i],
+                ApparentTemperature   = hourlyWeatherInformation.ApparentTemperature[i],
+                Precipitation         = hourlyWeatherInformation.Precipitation[i],
+                Rain                  = hourlyWeatherInformation.Rain[i],
+                Snowfall              = hourlyWeatherInformation.Snowfall[i],
+                SnowDepth             = hourlyWeatherInformation.SnowDepth[i],
+                WeatherCode           = hourlyWeatherInformation.WeatherCode[i],
+                CloudCover            = hourlyWeatherInformation.CloudCover[i],
+                SoilTemperature0To7cm = hourlyWeatherInformation.SoilTemperature0To7cm[i],
+                SoilMoisture0to7cm    = hourlyWeatherInformation.SoilMoisture0To7cm[i],
+                WindSpeed10m          = hourlyWeatherInformation.WindSpeed10m[i],
+                WindDirection10m      = hourlyWeatherInformation.WindDirection10m[i],
+                WindGusts10m          = hourlyWeatherInformation.WindGusts10m[i]
+            };
+
+            historicalWeatherLists.Add(historicalWeatherRecord);
+        }
+    }
+
+    private void InsertHistoricalWeatherRecordsToDatabase()
     {
         
     }
