@@ -1,13 +1,16 @@
-public class HistoricalWeatherWorker : BackgroundService
+public class HistoricalWeatherWorker : BackgroundService // BackgroundService are registered as singleton. created once and stays alive until shut down.
 {
     private readonly ILogger<HistoricalWeatherWorker> _logger;
     private readonly HttpHelper                       _httpHelper;
+    //I first tried to inject HistoricalWeatherDatabase itself but ran into System.AggregateException error.
+    private readonly IServiceScopeFactory             _scopeFactory; // Using this because I cannot inject a scoped service into a singleton.
     private readonly string                           _serviceName = "HistoricalWeatherWorker";
 
-    public HistoricalWeatherWorker(ILogger<HistoricalWeatherWorker> logger, HttpHelper httpHelper)
+    public HistoricalWeatherWorker(ILogger<HistoricalWeatherWorker> logger, HttpHelper httpHelper, IServiceScopeFactory scopeFactory)
     {
-        _logger     = logger;
-        _httpHelper = httpHelper;
+        _logger       = logger;
+        _httpHelper   = httpHelper;
+        _scopeFactory = scopeFactory;
     }
     // BackgroundService has an implemented version of StartAsync() which arranges for ExecuteAsync() to run.
     // That is why we are overriding only the ExecuteAsync here.
@@ -37,12 +40,17 @@ public class HistoricalWeatherWorker : BackgroundService
             }
             else
             {
-                int count = historicalWeatherResponse.HourlyWeatherInformation.ApparentTemperature.Count();
+                int count = historicalWeatherResponse.HourlyWeatherInformation.ApparentTemperature.Count;
                 _logger.LogInformation($"[{_serviceName}] {count} Records found for historical weather from {startDate} - {endDate}");
                 
                 var historicalWeatherLists = new List<HistoricalWeather>();
                 ParseHistoricalWeatherJsonResponse(historicalWeatherLists, historicalWeatherResponse, count);
                 _logger.LogInformation($"[{_serviceName}] Completed parsing json response.");
+
+                // Using the C# 8.0 syntax. Disposable() called after the database variable ends
+                using var scoped = _scopeFactory.CreateScope();
+                var database = scoped.ServiceProvider.GetRequiredService<HistoricalWeatherDatabase>();
+                database.InsertHistoricalWeatherRecords(historicalWeatherLists, _serviceName, cancellationToken);
             }
         
             await Task.Delay(
@@ -52,7 +60,12 @@ public class HistoricalWeatherWorker : BackgroundService
         }
     }
 
-    private void ParseHistoricalWeatherJsonResponse(List<HistoricalWeather> historicalWeatherLists, HistoricalWeatherResponse historicalWeatherResponse, int count)
+    //This method can be static becuase it does not rely or call on instance data.
+    //If the HistoricalWeatherWorker class produced 2 objects, then each object would require information about the instance data the object holds.
+    //This is because if the method uses it, the method needs to know which object its operating on.
+    //But if it does not use instance data, it does not need to know which object its operating on.
+    //Static keyword makes a member belong to the CLASS not OBJECT
+    private static void ParseHistoricalWeatherJsonResponse(List<HistoricalWeather> historicalWeatherLists, HistoricalWeatherResponse historicalWeatherResponse, int count)
     {
         var hourlyWeatherInformation = historicalWeatherResponse.HourlyWeatherInformation;
 
@@ -80,10 +93,5 @@ public class HistoricalWeatherWorker : BackgroundService
 
             historicalWeatherLists.Add(historicalWeatherRecord);
         }
-    }
-
-    private void InsertHistoricalWeatherRecordsToDatabase()
-    {
-        
     }
 }
