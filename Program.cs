@@ -1,3 +1,4 @@
+DotNetEnv.Env.Load();
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -8,7 +9,6 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddHttpClient<HttpHelper>();
 builder.Services.AddScoped<HistoricalWeatherDatabase>();
-builder.Services.AddSingleton<ConfigManager>();
 
 
 // builder.Services.AddScoped<HistoricalWeatherDatabase>();

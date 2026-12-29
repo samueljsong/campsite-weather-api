@@ -1,9 +1,10 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using Npgsql;
+using NpgsqlTypes;
 
 public class HistoricalWeatherDatabase
 {
-    private readonly string _connectionString = "";
+    private readonly string _connectionString = ConfigManager.DatabaseConnectionString;
     private readonly ILogger<HistoricalWeatherDatabase> _logger;
 
     public HistoricalWeatherDatabase(ILogger<HistoricalWeatherDatabase> logger)
@@ -11,66 +12,110 @@ public class HistoricalWeatherDatabase
         _logger = logger;
     }
 
-    //TODO: 1. create database connection string and create database table.
-    //TODO: 2. format histroicalWeatherList into correct format to insert into database.
-    public async void InsertHistoricalWeatherRecords(List<HistoricalWeather> historicalWeatherList, string serviceName, CancellationToken cancellationToken)
+    public async Task<List<CampingLocation>> GetCampingLocations(CancellationToken cancellationToken, string serviceName)
     {
-        string query = $"INSERT";
+        var campingLocationList = new List<CampingLocation>();
 
-        var dataTable = new DataTable();
-        dataTable.Columns.Add( "Time"                  , typeof(DateTime) );
-        dataTable.Columns.Add( "Temperature2m"         , typeof(decimal)  );
-        dataTable.Columns.Add( "RelativeHumidity2m"    , typeof(int)      );
-        dataTable.Columns.Add( "DewPoint2m"            , typeof(decimal)  );
-        dataTable.Columns.Add( "ApparentTemperature"   , typeof(decimal)  );
-        dataTable.Columns.Add( "Precipitation"         , typeof(decimal)  );
-        dataTable.Columns.Add( "Rain"                  , typeof(decimal)  );
-        dataTable.Columns.Add( "Snowfall"              , typeof(decimal)  );
-        dataTable.Columns.Add( "SnowDepth"             , typeof(decimal)  );
-        dataTable.Columns.Add( "WeatherCode"           , typeof(int)      );
-        dataTable.Columns.Add( "CloudCover"            , typeof(int)      );
-        dataTable.Columns.Add( "SoilTemperature0To7cm" , typeof(decimal)  );
-        dataTable.Columns.Add( "SoilMoisture0to7cm"    , typeof(decimal)  );
-        dataTable.Columns.Add( "WindSpeed10m"          , typeof(decimal)  );
-        dataTable.Columns.Add( "WindDirection10m"      , typeof(int)      );
-        dataTable.Columns.Add( "WindGusts10m"          , typeof(double)   );
+        string query = 
+        """
+        SELECT id, name, longitude, latitude
+        FROM camping_location;
+        """;
 
-        foreach(HistoricalWeather record in historicalWeatherList)
-        {
-            dataTable.Rows.Add(
-                record.ApparentTemperature,
-                record.Temperature2m,
-                record.DewPoint2m,
-                record.ApparentTemperature,
-                record.Precipitation,
-                record.Rain,
-                record.Snowfall,
-                record.SnowDepth,
-                record.WeatherCode,
-                record.CloudCover,
-                record.SoilTemperature0To7cm,
-                record.SoilMoisture0to7cm,
-                record.WindSpeed10m,
-                record.WindDirection10m,
-                record.WindGusts10m
-            );
-        }
-
-        
         try
-        {    
-            using var connection = new SqlConnection(_connectionString);
+        {
+            using var connection = new NpgsqlConnection(_connectionString);
             await connection.OpenAsync(cancellationToken);
 
-            var command         = connection.CreateCommand();
+            await using var command = connection.CreateCommand();
             command.CommandText = query;
-            command.CommandType = CommandType.Text;
-            
-            using var bulkCopy = new SqlBulkCopy(connection);
-            bulkCopy.DestinationTableName = "dto.HistoricalWeather";
-            await bulkCopy.WriteToServerAsync(dataTable);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+            while (await reader.ReadAsync())
+            {
+                campingLocationList.Add(new CampingLocation
+                {
+                    Id        = reader.GetInt32(0),
+                    Name      = reader.GetString(1),
+                    Longitude = reader.GetDouble(2),
+                    Latitude  = reader.GetDouble(3)
+                });
+            }    
+
+            return campingLocationList;
         }
-        catch (SqlException exception)
+        catch (NpgsqlException exception)
+        {
+            _logger.LogError($"[{serviceName}] Was not able to retrieve camping location list: {exception}");
+            throw;
+        }
+    }
+
+    public async void InsertHistoricalWeatherRecords(
+        List<HistoricalWeather> historicalWeatherList, 
+        int campingLocationId,
+        string serviceName, 
+        CancellationToken cancellationToken)
+    {
+        try
+        {    
+            using var connection = new NpgsqlConnection(_connectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            await using var writer = await connection.BeginBinaryImportAsync(
+                """
+                COPY historical_weather (
+                    camping_location_id,
+                    weather_time,
+                    temperature_2m,
+                    relative_humidity_2m,
+                    dew_point_2m,
+                    apparent_temperature,
+                    precipitation,
+                    rain,
+                    snowfall,
+                    snow_depth,
+                    weather_code,
+                    cloud_cover,
+                    soil_temperature_0_to_7cm,
+                    soil_moisture_0_to_7cm,
+                    wind_speed_10m,
+                    wind_direction_10m,
+                    wind_gusts_10m
+                )
+                FROM STDIN (FORMAT BINARY)
+                """
+            , cancellationToken);
+
+            foreach(HistoricalWeather weather in historicalWeatherList)
+            {
+                await writer.StartRowAsync(cancellationToken);
+
+                await writer.WriteAsync(campingLocationId, NpgsqlDbType.Integer, cancellationToken);
+                await writer.WriteAsync(weather.Time, NpgsqlDbType.TimestampTz, cancellationToken);
+                await writer.WriteAsync(weather.Temperature2m, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.RelativeHumidity2m, NpgsqlDbType.Integer, cancellationToken);
+                await writer.WriteAsync(weather.DewPoint2m, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.ApparentTemperature, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.Precipitation, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.Rain, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.Snowfall, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.SnowDepth, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.WeatherCode, NpgsqlDbType.Integer, cancellationToken);
+                await writer.WriteAsync(weather.CloudCover, NpgsqlDbType.Integer, cancellationToken);
+                await writer.WriteAsync(weather.SoilTemperature0To7cm, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.SoilMoisture0to7cm, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.WindSpeed10m, NpgsqlDbType.Numeric, cancellationToken);
+                await writer.WriteAsync(weather.WindDirection10m, NpgsqlDbType.Integer, cancellationToken);
+                await writer.WriteAsync(weather.WindGusts10m, NpgsqlDbType.Double, cancellationToken);
+            }
+
+            var count = await writer.CompleteAsync(cancellationToken);
+
+            _logger.LogInformation("[{ServiceName}] Successfully inserted {Count} number of records.", serviceName, count);
+        }
+        catch (NpgsqlException exception)
         {
             _logger.LogError($"[{serviceName}] Error has been caught: {exception}");
         }

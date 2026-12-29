@@ -5,20 +5,19 @@ using System.Text.Json.Nodes;
 
 public class HttpHelper
 {
+    private readonly string _historicalWeatherWorkerApi = ConfigManager.HistoricalWeatherWorkerApi;
     private readonly HttpClient    _httpClient;
-    private readonly ConfigManager _configManager;
 
-    public HttpHelper(HttpClient httpClient, ConfigManager configManager)
+    public HttpHelper(HttpClient httpClient)
     {
         _httpClient    = httpClient;
-        _configManager = configManager;
     }
 
-    public async Task<HistoricalWeatherResponse?> GetHistoricalWeatherAsync(DateOnly startDate, DateOnly endDate, decimal longitude, decimal latitude)
+    public async Task<HistoricalWeatherResponse?> GetHistoricalWeatherAsync(DateOnly startDate, DateOnly endDate, double longitude, double latitude)
     {
         StringBuilder stringBuilder = new StringBuilder();
         
-        string temporaryApi = _configManager.HistoricalWeatherWorkerApi;
+        string temporaryApi = _historicalWeatherWorkerApi;
         string Api = stringBuilder.AppendFormat
         (
             temporaryApi, 

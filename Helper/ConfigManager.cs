@@ -1,10 +1,12 @@
-public class ConfigManager
+public static class ConfigManager
 {
-    public string HistoricalWeatherWorkerApi {get;} = string.Empty;
+    private static readonly IConfiguration _configuration = 
+        new ConfigurationBuilder()
+            .AddJsonFile("appsettings.json")
+            .AddEnvironmentVariables()
+            .Build();
 
-    public ConfigManager(IConfiguration configuration)
-    {
-        HistoricalWeatherWorkerApi = configuration.GetValue<string>("HistoricalWeatherWorker:Api") 
-                                   ?? throw new InvalidOperationException("Missing Api URL"); 
-    }
+    public static string DatabaseConnectionString => _configuration["DATABASE_CONNECTION_STRING"];
+    public static string HistoricalWeatherWorkerApi => _configuration.GetValue<string>("HistoricalWeatherWorker:Api");
+    public static string HistoricalWeatherWorkerServiceName => _configuration.GetValue<string>("HistoricalWeatherWorkerServiceName");
 }
