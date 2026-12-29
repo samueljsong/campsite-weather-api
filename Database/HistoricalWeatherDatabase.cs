@@ -92,23 +92,23 @@ public class HistoricalWeatherDatabase
             {
                 await writer.StartRowAsync(cancellationToken);
 
-                await writer.WriteAsync(campingLocationId, NpgsqlDbType.Integer, cancellationToken);
-                await writer.WriteAsync(weather.Time, NpgsqlDbType.TimestampTz, cancellationToken);
-                await writer.WriteAsync(weather.Temperature2m, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.RelativeHumidity2m, NpgsqlDbType.Integer, cancellationToken);
-                await writer.WriteAsync(weather.DewPoint2m, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.ApparentTemperature, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.Precipitation, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.Rain, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.Snowfall, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.SnowDepth, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.WeatherCode, NpgsqlDbType.Integer, cancellationToken);
-                await writer.WriteAsync(weather.CloudCover, NpgsqlDbType.Integer, cancellationToken);
-                await writer.WriteAsync(weather.SoilTemperature0To7cm, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.SoilMoisture0to7cm, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.WindSpeed10m, NpgsqlDbType.Numeric, cancellationToken);
-                await writer.WriteAsync(weather.WindDirection10m, NpgsqlDbType.Integer, cancellationToken);
-                await writer.WriteAsync(weather.WindGusts10m, NpgsqlDbType.Double, cancellationToken);
+                await writer.WriteAsync( campingLocationId             , NpgsqlDbType.Integer   , cancellationToken );
+                await writer.WriteAsync( weather.Time                  , NpgsqlDbType.Timestamp , cancellationToken );
+                await writer.WriteAsync( weather.Temperature2m         , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.RelativeHumidity2m    , NpgsqlDbType.Integer   , cancellationToken );
+                await writer.WriteAsync( weather.DewPoint2m            , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.ApparentTemperature   , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.Precipitation         , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.Rain                  , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.Snowfall              , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.SnowDepth             , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.WeatherCode           , NpgsqlDbType.Integer   , cancellationToken );
+                await writer.WriteAsync( weather.CloudCover            , NpgsqlDbType.Integer   , cancellationToken );
+                await writer.WriteAsync( weather.SoilTemperature0To7cm , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.SoilMoisture0to7cm    , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.WindSpeed10m          , NpgsqlDbType.Numeric   , cancellationToken );
+                await writer.WriteAsync( weather.WindDirection10m      , NpgsqlDbType.Integer   , cancellationToken );
+                await writer.WriteAsync( weather.WindGusts10m          , NpgsqlDbType.Double    , cancellationToken );
             }
 
             var count = await writer.CompleteAsync(cancellationToken);

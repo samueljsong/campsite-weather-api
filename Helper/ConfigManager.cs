@@ -6,7 +6,10 @@ public static class ConfigManager
             .AddEnvironmentVariables()
             .Build();
 
-    public static string DatabaseConnectionString => _configuration["DATABASE_CONNECTION_STRING"];
-    public static string HistoricalWeatherWorkerApi => _configuration.GetValue<string>("HistoricalWeatherWorker:Api");
-    public static string HistoricalWeatherWorkerServiceName => _configuration.GetValue<string>("HistoricalWeatherWorkerServiceName");
+    public static string DatabaseConnectionString 
+        => _configuration["DATABASE_CONNECTION_STRING"];
+    public static string HistoricalWeatherWorkerApi 
+        => _configuration.GetValue<string>("HistoricalWeatherWorker:Api");
+    public static string HistoricalWeatherWorkerServiceName 
+        => _configuration.GetValue<string>("HistoricalWeatherWorkerServiceName");
 }
