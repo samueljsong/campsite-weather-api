@@ -12,4 +12,10 @@ public static class ConfigManager
         => _configuration.GetValue<string>("HistoricalWeatherWorker:Api");
     public static string HistoricalWeatherWorkerServiceName 
         => _configuration.GetValue<string>("HistoricalWeatherWorkerServiceName");
+    public static DateOnly HistoricalWeatherWorkerStartDate
+        => DateOnly.Parse(_configuration.GetValue<string>("HistoricalWeatherWorker:StartDate"));
+    public static DateOnly HistoricalWeatheWorkerEndDate
+        => DateOnly.Parse(_configuration.GetValue<string>("HistoricalWeatherWorker:EndDate"));
+    public static int HistoricalWeatherWorkerDownloadInterval
+        => _configuration.GetValue<int>("HistoricalWeatherWorker:DownloadIntervalInHours");
 }

@@ -4,7 +4,10 @@ public class HistoricalWeatherWorker : BackgroundService // BackgroundService ar
     private readonly HttpHelper                       _httpHelper;
     //I first tried to inject HistoricalWeatherDatabase itself but ran into System.AggregateException error.
     private readonly IServiceScopeFactory             _scopeFactory; // Using this because I cannot inject a scoped service into a singleton.
-    private readonly string                           _serviceName = ConfigManager.HistoricalWeatherWorkerServiceName;
+    private readonly string                           _serviceName      = ConfigManager.HistoricalWeatherWorkerServiceName;
+    private readonly DateOnly                         _startDate        = ConfigManager.HistoricalWeatherWorkerStartDate;
+    private readonly DateOnly                         _endDate          = ConfigManager.HistoricalWeatheWorkerEndDate;
+    private readonly int                              _downloadInterval = ConfigManager.HistoricalWeatherWorkerDownloadInterval;
 
     public HistoricalWeatherWorker(ILogger<HistoricalWeatherWorker> logger, HttpHelper httpHelper, IServiceScopeFactory scopeFactory)
     {
@@ -20,61 +23,62 @@ public class HistoricalWeatherWorker : BackgroundService // BackgroundService ar
         {
             try
             {
-                
-                _logger.LogInformation("[{ServiceName}] Starting Service", _serviceName);
+                _logger.LogInformation("Starting Service");
 
                 using var scoped   = _scopeFactory.CreateScope();
                 var       database = scoped.ServiceProvider.GetRequiredService<HistoricalWeatherDatabase>();
-
-                DateOnly startDate = DateOnly.FromDateTime(DateTime.Today);
-                DateOnly endDate   = DateOnly.FromDateTime(DateTime.Today);
 
                 var campingLocationList = await database.GetCampingLocations(cancellationToken, _serviceName);
 
                 if (campingLocationList.Count == 0)
                 {
-                    _logger.LogInformation($"[{_serviceName}] Was not able to find any camping locations in the database.");
+                    _logger.LogInformation("Was not able to find any camping locations in the database.");
                 }
                 else
                 {
                     foreach (CampingLocation campingLocation in campingLocationList)
                     {
+                        _logger.LogInformation("[{Name}] Getting Historical Weather", campingLocation.Name);
+
                         HistoricalWeatherResponse? historicalWeatherResponse = await _httpHelper.GetHistoricalWeatherAsync
                         (
-                            startDate, 
-                            endDate, 
+                            _startDate, 
+                            _endDate, 
                             campingLocation.Longitude, 
                             campingLocation.Latitude
                         );
 
                         if (historicalWeatherResponse == null)
                         {
-                            _logger.LogInformation("[{ServiceName}] There was no historical weather record from startdate: {StartDate} - enddate: {EndDate}", _serviceName, startDate, endDate);
+                            _logger.LogInformation("There was no historical weather record from startdate: {StartDate} - enddate: {EndDate}", _startDate, _endDate);
                         }
                         else
                         {
                             int count = historicalWeatherResponse.HourlyWeatherInformation.ApparentTemperature.Count;
-                            _logger.LogInformation("[{ServiceName}] {Count} Records found for historical weather from {StartDate} - {EndDate}", _serviceName, count, startDate, endDate);
+                            _logger.LogInformation("{Count} Records found for historical weather from {StartDate} - {EndDate}", count, _startDate, _endDate);
                             
                             var historicalWeatherLists = new List<HistoricalWeather>();
                             ParseHistoricalWeatherJsonResponse(historicalWeatherLists, historicalWeatherResponse, count);
-                            _logger.LogInformation("[{ServiceName}] Completed parsing json response.", _serviceName);
+                            _logger.LogInformation("Completed parsing json response.");
 
                             // Using the C# 8.0 syntax. Disposable() called after the database variable ends
 
-                            database.InsertHistoricalWeatherRecords(historicalWeatherLists, campingLocation.Id, _serviceName, cancellationToken);
-                        }    
+                            database.InsertHistoricalWeatherRecords(historicalWeatherLists, campingLocation.Id, cancellationToken);
+                        }
+
+                        //Rate limit here
+                        await Task.Delay(TimeSpan.FromSeconds(60), cancellationToken);    
                     }
                 }
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "[{ServiceName}]Historical Weather Processing Failed...", _serviceName);
+                _logger.LogError(exception, "Processing Failed... {Exception}", exception);
             }
 
         
             await Task.Delay(
-                TimeSpan.FromHours(24),
+                TimeSpan.FromHours(_downloadInterval),
                 cancellationToken // Allows the current delay to be cancelled.
             );
         }

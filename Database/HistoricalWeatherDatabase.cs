@@ -47,7 +47,7 @@ public class HistoricalWeatherDatabase
         }
         catch (NpgsqlException exception)
         {
-            _logger.LogError($"[{serviceName}] Was not able to retrieve camping location list: {exception}");
+            _logger.LogError("Was not able to retrieve camping location list: {Exception}", exception);
             throw;
         }
     }
@@ -55,17 +55,33 @@ public class HistoricalWeatherDatabase
     public async void InsertHistoricalWeatherRecords(
         List<HistoricalWeather> historicalWeatherList, 
         int campingLocationId,
-        string serviceName, 
         CancellationToken cancellationToken)
     {
         try
         {    
-            using var connection = new NpgsqlConnection(_connectionString);
+            await using var connection = new NpgsqlConnection(_connectionString);
             await connection.OpenAsync(cancellationToken);
+
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+            await using var createCommand = connection.CreateCommand();
+            createCommand.Transaction = transaction;
+
+            createCommand.CommandText = 
+            """
+            CREATE TEMP TABLE historical_weather_staging
+            (LIKE historical_weather)
+            ON COMMIT DROP;
+
+            ALTER TABLE historical_weather_staging
+            DROP COLUMN id;
+            """;
+
+            await createCommand.ExecuteNonQueryAsync(cancellationToken);
 
             await using var writer = await connection.BeginBinaryImportAsync(
                 """
-                COPY historical_weather (
+                COPY historical_weather_staging (
                     camping_location_id,
                     weather_time,
                     temperature_2m,
@@ -111,13 +127,78 @@ public class HistoricalWeatherDatabase
                 await writer.WriteAsync( weather.WindGusts10m          , NpgsqlDbType.Double    , cancellationToken );
             }
 
-            var count = await writer.CompleteAsync(cancellationToken);
+            await writer.DisposeAsync();
 
-            _logger.LogInformation("[{ServiceName}] Successfully inserted {Count} number of records.", serviceName, count);
+            await using var upsertCommand = connection.CreateCommand();
+
+            upsertCommand.CommandText = 
+                """
+                INSERT INTO historical_weather (
+                    camping_location_id,
+                    weather_time,
+                    temperature_2m,
+                    relative_humidity_2m,
+                    dew_point_2m,
+                    apparent_temperature,
+                    precipitation,
+                    rain,
+                    snowfall,
+                    snow_depth,
+                    weather_code,
+                    cloud_cover,
+                    soil_temperature_0_to_7cm,
+                    soil_moisture_0_to_7cm,
+                    wind_speed_10m,
+                    wind_direction_10m,
+                    wind_gusts_10m
+                )
+                SELECT
+                    camping_location_id,
+                    weather_time,
+                    temperature_2m,
+                    relative_humidity_2m,
+                    dew_point_2m,
+                    apparent_temperature,
+                    precipitation,
+                    rain,
+                    snowfall,
+                    snow_depth,
+                    weather_code,
+                    cloud_cover,
+                    soil_temperature_0_to_7cm,
+                    soil_moisture_0_to_7cm,
+                    wind_speed_10m,
+                    wind_direction_10m,
+                    wind_gusts_10m
+                FROM historical_weather_staging
+                ON CONFLICT (camping_location_id, weather_time)
+                DO UPDATE SET
+                    temperature_2m            = EXCLUDED.temperature_2m,
+                    relative_humidity_2m      = EXCLUDED.relative_humidity_2m,
+                    dew_point_2m              = EXCLUDED.dew_point_2m,
+                    apparent_temperature      = EXCLUDED.apparent_temperature,
+                    precipitation             = EXCLUDED.precipitation,
+                    rain                      = EXCLUDED.rain,
+                    snowfall                  = EXCLUDED.snowfall,
+                    snow_depth                = EXCLUDED.snow_depth,
+                    weather_code              = EXCLUDED.weather_code,
+                    cloud_cover               = EXCLUDED.cloud_cover,
+                    soil_temperature_0_to_7cm = EXCLUDED.soil_temperature_0_to_7cm,
+                    soil_moisture_0_to_7cm    = EXCLUDED.soil_moisture_0_to_7cm,
+                    wind_speed_10m            = EXCLUDED.wind_speed_10m,
+                    wind_direction_10m        = EXCLUDED.wind_direction_10m,
+                    wind_gusts_10m            = EXCLUDED.wind_gusts_10m;
+                """;
+
+            var affectedRows = await upsertCommand.ExecuteNonQueryAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+
+            _logger.LogInformation("Successfully inserted / updated {AffectedRows} number of records.", affectedRows);
         }
         catch (NpgsqlException exception)
         {
-            _logger.LogError($"[{serviceName}] Error has been caught: {exception}");
+            _logger.LogError("Error has been caught: {Exception}", exception);
         }
     }
 }
