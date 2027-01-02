@@ -20,6 +20,7 @@ builder.Services.AddScoped<HistoricalWeatherDatabase>();
 // This is where we register a Hosted Service
 // when the application host starts, it will call the StartAsync() for each Hosted Service.
 builder.Services.AddHostedService<HistoricalWeatherWorker>();
+builder.Services.AddHostedService<ForecastWeatherWorker>();
 
 var app = builder.Build();
 

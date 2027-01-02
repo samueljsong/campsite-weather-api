@@ -32,7 +32,7 @@ A request with these parameters selected will cost 1 API call.
 |Type|BackgroundService|
 |Location|`./BackgroundService`|
 |Purpose|To download historical weather and store into the database. Data will be used for generating predictions to future weather and determining the accuracy / precision of the weather forecast. The information is represented in an hourly format starting from 0:00 - 24:00|
-|Database|TBD|
+|Database|neondb.HistoricalWeather|
 |Configs|Found in `./appsettings.json` under HistoricalWeatherWorker|
 
 __This service can be used as both a backfill service and as a normal historical weather downloader__
@@ -58,3 +58,15 @@ __[IMPORTANT]: To get a single day's worth of historical records, use the target
 - How to use a scoped service inside a singleton.
 - What a CancellationToken is.
 - How to parse JSON
+
+
+## ForecastWeatherWorker.cs
+
+### 2.1 General Information
+|Name|ForecastWeatherWorker.cs|
+|---|---|
+|Type|BackgroundService|
+|Location|`./BackgroundService`|
+|Purpose|To download weather forecast and store into the database. These weather records will only be used for people wanting information on nearby dates.|
+|Database|neondb.ForecastWeather|
+|Configs|Found in `./appsettings.json` under ForecastWeatherWorker|
