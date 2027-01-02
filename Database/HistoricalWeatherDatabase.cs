@@ -1,4 +1,5 @@
 using System.Data;
+using System.Transactions;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -57,12 +58,13 @@ public class HistoricalWeatherDatabase
         int campingLocationId,
         CancellationToken cancellationToken)
     {
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
         try
         {    
-            await using var connection = new NpgsqlConnection(_connectionString);
-            await connection.OpenAsync(cancellationToken);
-
-            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
             await using var createCommand = connection.CreateCommand();
             createCommand.Transaction = transaction;
@@ -127,7 +129,8 @@ public class HistoricalWeatherDatabase
                 await writer.WriteAsync( weather.WindGusts10m          , NpgsqlDbType.Double    , cancellationToken );
             }
 
-            await writer.DisposeAsync();
+            await writer.CompleteAsync(cancellationToken); // without calling this
+            await writer.DisposeAsync(); // cancels the COPY operation which can leave my transaction in an aborted state
 
             await using var upsertCommand = connection.CreateCommand();
 
@@ -199,6 +202,8 @@ public class HistoricalWeatherDatabase
         catch (NpgsqlException exception)
         {
             _logger.LogError("Error has been caught: {Exception}", exception);
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
         }
     }
 }

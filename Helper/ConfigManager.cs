@@ -18,4 +18,8 @@ public static class ConfigManager
         => DateOnly.Parse(_configuration.GetValue<string>("HistoricalWeatherWorker:EndDate"));
     public static int HistoricalWeatherWorkerDownloadInterval
         => _configuration.GetValue<int>("HistoricalWeatherWorker:DownloadIntervalInHours");
+    public static int ApiRateLimitIntervalInSeconds
+        => _configuration.GetValue<int>("HistoricalWeatherWorker:ApiRateLimitIntervalInSeconds");
+    public static bool IsBackfill
+        => _configuration.GetValue<bool>("HistoricalWeatherWorker:IsBackfill");
 }
